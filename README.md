@@ -28,9 +28,10 @@ and the consensus sequence.
 
 ## What step 6 adds
 
-`knownResults.txt` tells you that 14 percent of your peaks carry an AP-1 motif. It never
-tells you which fourteen percent. The per-motif files HOMER writes alongside it only cover
-motifs that reached p < 0.05, and they still do not map back to your coordinates.
+`knownResults.txt` tells you, for instance, that 14 percent of your peaks carry an AP-1
+motif. It never tells you which peaks those are. The per-motif files HOMER writes alongside
+it only cover motifs that reached p < 0.05, and they still do not map back to your
+coordinates.
 
 Step 6 re-scans the foreground with the same known-motif library HOMER just used and writes
 one row per peak and significant motif. Point `res_rds` at a DESeq2 results object and the
