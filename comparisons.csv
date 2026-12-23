@@ -1,0 +1,3 @@
+analysis_name,input_bed,background_bed
+example_analysis_1,/fast/AG_Bunina/lab_pipelines/test_data/homer/example_input_1.bed,/fast/AG_Bunina/lab_pipelines/test_data/homer/example_background.bed
+example_analysis_2,/fast/AG_Bunina/lab_pipelines/test_data/homer/example_input_2.bed,/fast/AG_Bunina/lab_pipelines/test_data/homer/example_background.bed

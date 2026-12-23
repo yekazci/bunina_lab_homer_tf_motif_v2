@@ -1,0 +1,177 @@
+###############################################################################
+# CONDA R ENVIRONMENT NOTES — BUNINA LAB HOMER MOTIF ENRICHMENT PIPELINE     #
+###############################################################################
+#
+# This file documents how the shared R plotting conda environment was created.
+# It is provided for reproducibility and future reference only.
+#
+# USERS: you do not need to read or run anything in this file.
+#        The environment is already installed and ready to use.
+#        The pipeline uses it automatically via full absolute paths.
+#
+# ADMINISTRATORS: if the environment needs to be recreated (e.g. after a
+#        cluster migration or environment corruption), follow the steps below
+#        exactly. Pay close attention to the notes on Guix contamination
+#        and compiler flag requirements.
+#
+###############################################################################
+
+========================================
+ENVIRONMENT LOCATIONS
+========================================
+
+  R conda environment : /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env
+  R package library  : /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env_rlibs
+
+The environment is shared across all lab members and pipeline runs.
+Do not activate, modify, or reinstall this environment without coordinating
+with the lab administrator.
+
+========================================
+INSTALLED SOFTWARE
+========================================
+
+  Layer 1 — Conda (conda-forge only):
+    r-base    4.5.3     conda-forge
+
+  Layer 2 — R packages (CRAN, installed into rlibs directory):
+    ggplot2   (version at install time)
+    dplyr     (version at install time)
+    stringr   (version at install time)
+    readr     (version at install time)
+    glue      (version at install time)
+    optparse  (version at install time)
+
+  Design principle: R packages are NEVER installed via conda.
+  Only r-base and system libraries come from conda-forge.
+  All R packages are installed via install.packages() into the
+  dedicated rlibs directory, following lab conda documentation.
+
+========================================
+CONDA CONFIGURATION REQUIRED
+========================================
+
+  ~/.condarc must contain:
+  ────────────────────────────────────────
+  channels:
+    - conda-forge
+    - bioconda
+  channel_priority: strict
+  ────────────────────────────────────────
+
+  Never use the anaconda/defaults channel.
+
+========================================
+RECREATION STEPS (ADMINISTRATOR ONLY)
+========================================
+
+  Run all commands from a fresh login shell or slogin session.
+  Do NOT run from inside a JupyterLab terminal — Guix R library
+  variables may contaminate the environment.
+
+  ── Step 1: Create the conda environment ──────────────────────────────────
+
+    conda create -p /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env \
+      -c conda-forge r-base=4.5.3
+
+    When prompted "Proceed ([y]/n)?", type y and press ENTER.
+
+  ── Step 2: Create the rlibs directory ────────────────────────────────────
+
+    mkdir -p /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env_rlibs
+
+  ── Step 3: Activate env, unset Guix vars, set compiler flags ─────────────
+
+    conda activate /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env
+
+    # CRITICAL: unset any Guix R library vars that may bleed in from the shell.
+    unset R_LIBS_USER
+    unset R_LIBS_SITE
+    unset R_LIBS
+
+    export LDFLAGS="-L/fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env/lib"
+    export CPPFLAGS="-I/fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env/include"
+
+  ── Step 4: Verify environment before installing ──────────────────────────
+
+    # Confirm correct env is active.
+    echo $CONDA_DEFAULT_ENV
+    # Expected: /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env
+
+    # Confirm no Guix contamination — all three must be empty.
+    echo $R_LIBS
+    echo $R_LIBS_USER
+    echo $R_LIBS_SITE
+
+    # Confirm Rscript is from the conda env.
+    which Rscript
+    # Expected: /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env/bin/Rscript
+
+    # Confirm compiler is available.
+    x86_64-conda-linux-gnu-cc --version
+    # Expected: conda-forge gcc 15.x.x
+
+    Only proceed if all checks pass.
+
+  ── Step 5: Install R packages ────────────────────────────────────────────
+
+    /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env/bin/R --vanilla \
+      -e ".libPaths('/fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env_rlibs'); \
+          install.packages(c('ggplot2','dplyr','stringr','readr','glue','optparse'), \
+          repos='https://cloud.r-project.org', \
+          lib='/fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env_rlibs')"
+
+    When prompted to select a CRAN mirror, choose the cloud mirror (option 1)
+    or any geographically close mirror.
+
+  ── Step 6: Verify package installation ───────────────────────────────────
+
+    /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env/bin/R --vanilla \
+      -e ".libPaths('/fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env_rlibs'); \
+          pkgs <- c('ggplot2','dplyr','stringr','readr','glue','optparse'); \
+          loaded <- sapply(pkgs, requireNamespace, quietly=TRUE); \
+          print(loaded)"
+
+    Expected output — all TRUE:
+      ggplot2    dplyr  stringr    readr     glue optparse
+         TRUE     TRUE     TRUE     TRUE     TRUE     TRUE
+
+========================================
+DESIGN NOTES
+========================================
+
+  1. This environment is dedicated to R figure generation only.
+     Do not install additional packages without updating this document.
+
+  2. All pipeline calls to Rscript use the full absolute path:
+       /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env/bin/Rscript
+     The conda environment is never activated during pipeline execution.
+
+  3. The R script sets .libPaths() internally as its first line, so
+     --vanilla can be safely used with Rscript without losing package access.
+
+  4. ~/.R/Makevars was NOT required for this environment — the packages
+     installed (ggplot2, dplyr, stringr, readr, glue, optparse) did not
+     require freetype2 or cairo headers during compilation. If additional
+     packages requiring graphics compilation are added in future, consult
+     the lab conda documentation for Makevars configuration.
+
+  5. The Guix contamination risk (Issue 7 in lab conda documentation) is
+     real on this cluster. Always unset R_LIBS, R_LIBS_USER, R_LIBS_SITE
+     before any package installation session.
+
+========================================
+KEY PATHS REFERENCE
+========================================
+
+  R conda environment : /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env
+  R package library  : /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env_rlibs
+  R binary           : /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env/bin/R
+  Rscript binary     : /fast/AG_Bunina/software_2/conda_envs/r_homer_plot_env/bin/Rscript
+
+========================================
+CONTACT
+========================================
+
+  For questions about this environment or the pipeline:
+    yusufenes.kazci@mdc-berlin.de

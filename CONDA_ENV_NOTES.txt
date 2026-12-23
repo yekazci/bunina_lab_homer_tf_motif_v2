@@ -1,0 +1,208 @@
+###############################################################################
+# CONDA ENVIRONMENT NOTES — BUNINA LAB HOMER MOTIF ENRICHMENT PIPELINE       #
+###############################################################################
+#
+# This file documents how the shared HOMER conda environment was created.
+# It is provided for reproducibility and future reference only.
+#
+# USERS: you do not need to read or run anything in this file.
+#        The environment is already installed and ready to use.
+#        The pipeline uses it automatically via full absolute paths.
+#
+# ADMINISTRATORS: if the environment needs to be recreated (e.g. after a
+#        cluster migration or environment corruption), follow the steps below
+#        exactly. Pay close attention to the notes on channel priority and
+#        the HOMER genome installation step.
+#
+###############################################################################
+
+========================================
+ENVIRONMENT LOCATION
+========================================
+
+  /fast/AG_Bunina/software_2/conda_envs/homer_env
+
+This environment is shared across all lab members and pipeline runs.
+It contains HOMER 5.1 with the hg38 genome pre-installed.
+Do not activate, modify, or reinstall this environment without coordinating
+with the lab administrator.
+
+========================================
+INSTALLED SOFTWARE
+========================================
+
+  Tool                  Version     Channel
+  ────────────────────  ──────────  ──────────
+  HOMER                 5.1         bioconda
+  Perl                  5.32.1      (bundled with HOMER via bioconda)
+
+  HOMER package string: homer=5.1=pl5262h9948957_0
+
+========================================
+REFERENCE GENOME
+========================================
+
+  HOMER genome label    : hg38 v7.0
+  Assembly              : Ensembl GRCh38 (primary assembly, soft-masked)
+  FASTA format          : Ensembl dna_sm — confirmed from genome.fa headers:
+                            >1 dna_sm:chromosome chromosome:GRCh38:1:1:248956422:1 REF
+  Chromosome naming     : Ensembl-style, NO chr prefix (1, 2, X, Y, MT)
+  Annotation IDs        : Ensembl ENST transcript IDs throughout
+  Genome source         : Bundled with bioconda homer=5.1 package
+  Exact Ensembl release : Not recorded by HOMER — bundled internally by the
+                          bioconda homer=5.1 recipe. Cannot be determined from
+                          installed files. Anyone reinstalling homer=5.1 from
+                          bioconda will receive the identical genome bundle.
+  HOMER update.txt entry:
+    hg38  v7.0  human genome and annotation for UCSC hg38
+    http://homer.ucsd.edu/homer/data/genomes/hg38.v7.0.zip
+
+  IMPORTANT NOTE ON CHROMOSOME NAMING:
+    Despite HOMER's update.txt describing this genome as "UCSC hg38", the
+    actual installed FASTA and all annotation files use Ensembl-style chromosome
+    naming (no chr prefix). This is a known inconsistency introduced by the
+    bioconda packaging of HOMER. The pipeline's chr-stripping step
+    (02_strip_chr.sh) accounts for this: it detects and removes the chr prefix
+    from user-provided BED files so they match HOMER's internal naming.
+
+  Genome installation path inside the environment:
+    /fast/AG_Bunina/software_2/conda_envs/homer_env/share/homer/data/genomes/hg38/
+
+  Key files confirmed present:
+    genome.fa               — soft-masked GRCh38 primary assembly FASTA
+    hg38.basic.annotation   — genomic feature annotation (promoter, exon, intron etc.)
+    hg38.tss                — transcription start site positions (ENST IDs)
+    hg38.rna                — transcript models
+    annotations/basic/      — exon, intron, promoter, TTS annotation tables
+
+========================================
+CONDA CONFIGURATION REQUIRED
+========================================
+
+  The following ~/.condarc configuration must be present before creating
+  any conda environment on this cluster. Do not use the anaconda/defaults
+  channel — it requires a commercial license for institutional use.
+
+  ~/.condarc contents:
+  ────────────────────────────────────────
+  channels:
+    - conda-forge
+    - bioconda
+  channel_priority: strict
+  ────────────────────────────────────────
+
+  Verify conda is available: conda --version
+
+========================================
+RECREATION STEPS (ADMINISTRATOR ONLY)
+========================================
+
+  Follow these steps exactly if the environment needs to be recreated.
+  Run all commands from a fresh login shell or slogin session — NOT from
+  inside a JupyterLab terminal — to avoid Guix environment contamination.
+
+  ── Step 1: Create the conda environment ──────────────────────────────────
+
+    conda create -p /fast/AG_Bunina/software_2/conda_envs/homer_env \
+      -c bioconda -c conda-forge \
+      homer=5.1
+
+    When prompted "Proceed ([y]/n)?", type y and press ENTER.
+    This installs HOMER 5.1 and its perl dependencies via bioconda.
+    conda-forge is included as a fallback channel for system libraries.
+
+  ── Step 2: Verify the installation ───────────────────────────────────────
+
+    Verify the perl binary is present inside the environment:
+
+      ls /fast/AG_Bunina/software_2/conda_envs/homer_env/bin/perl
+
+    Verify findMotifsGenome.pl is present:
+
+      ls /fast/AG_Bunina/software_2/conda_envs/homer_env/bin/findMotifsGenome.pl
+
+    Verify perl version:
+
+      /fast/AG_Bunina/software_2/conda_envs/homer_env/bin/perl --version
+      # Expected: perl 5, version 32
+
+    Verify HOMER version:
+
+      conda list -p /fast/AG_Bunina/software_2/conda_envs/homer_env | grep homer
+      # Expected: homer  5.1  pl5262h9948957_0  bioconda
+
+  ── Step 3: Verify the hg38 genome is bundled ─────────────────────────────
+
+    Check that the hg38 genome directory was installed with the package:
+
+      ls /fast/AG_Bunina/software_2/conda_envs/homer_env/share/homer/data/genomes/
+      # Expected output includes: hg38
+
+    Verify the genome FASTA exists and uses Ensembl-style chromosome naming:
+
+      grep "^>" \
+        /fast/AG_Bunina/software_2/conda_envs/homer_env/share/homer/data/genomes/hg38/genome.fa \
+        | head -3
+      # Expected (Ensembl-style, no chr prefix):
+      #   >1 dna_sm:chromosome chromosome:GRCh38:1:1:248956422:1 REF
+      #   >10 dna_sm:chromosome chromosome:GRCh38:10:1:133797422:1 REF
+      #   >11 dna_sm:chromosome chromosome:GRCh38:11:1:135086622:1 REF
+
+    Confirm the genome label in HOMER's config:
+
+      cat /fast/AG_Bunina/software_2/conda_envs/homer_env/share/homer/config.txt \
+        | grep hg38
+      # Expected:
+      #   hg38  custom  human genome and annotation (hg38)  LocalUpdate  ...
+
+  ── Step 4: Run a quick functional test ───────────────────────────────────
+
+    Confirm HOMER can locate and read the hg38 genome:
+
+      /fast/AG_Bunina/software_2/conda_envs/homer_env/bin/perl \
+        /fast/AG_Bunina/software_2/conda_envs/homer_env/bin/annotatePeaks.pl \
+        tss hg38 2>&1 | head -10
+
+    Expected output begins with:
+      Peak file = tss
+      Genome = hg38
+      Organism = human
+      Found special file: .../data/genomes/hg38//hg38.tss
+
+    If this command errors, the genome installation is incomplete.
+    Check the HOMER update.txt and config.txt for the hg38 entry.
+
+========================================
+KNOWN ISSUES AND NOTES
+========================================
+
+  1. Always use full absolute paths to perl and findMotifsGenome.pl.
+     Never rely on PATH or conda activate in pipeline scripts.
+     The system perl (/usr/bin/perl) lacks HOMER's perl module dependencies
+     and will cause findMotifsGenome.pl to fail with missing module errors.
+     Correct usage:
+       /fast/AG_Bunina/software_2/conda_envs/homer_env/bin/perl \
+         /fast/AG_Bunina/software_2/conda_envs/homer_env/bin/findMotifsGenome.pl \
+         ...
+
+  2. The bioconda HOMER package bundles the hg38 genome using Ensembl-style
+     chromosome naming (no chr prefix) despite the package description saying
+     "UCSC hg38". Input BED files with chr-prefixed chromosome names must have
+     the prefix stripped before passing to findMotifsGenome.pl. This is handled
+     automatically by 02_strip_chr.sh.
+
+  3. Do not install R packages or any other packages into this environment.
+     This environment is dedicated to HOMER only. R figure generation uses
+     a separate environment (see R environment documentation when available).
+
+  4. SLURM jobs using this environment do not require conda activate.
+     All tools are called via their full absolute paths. The --export=ALL
+     SBATCH directive carries the submission environment to the compute node,
+     but no conda activation is needed or performed.
+
+========================================
+CONTACT
+========================================
+
+  For questions about this environment or the pipeline:
+    yusufenes.kazci@mdc-berlin.de

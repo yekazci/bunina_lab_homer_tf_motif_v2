@@ -1,0 +1,13 @@
+# Run outputs. modify_this.sh defaults output_dir to ${pipeline_dir}/homer_output,
+# so a run started from a clone writes its results inside the working tree.
+homer_output/
+
+# SLURM job output. submit_homer_job.sh writes logs/slurm_%j.{out,err}.
+logs/
+
+.ipynb_checkpoints/
+*.bak_*
+
+# NOTE: test_data/ is deliberately NOT ignored here. Unlike the ATAC repo, where
+# it holds symlinks to files outside the folder, these are six real BED/CSV files
+# (2.1 MB) that let the pipeline be run from a fresh clone.
