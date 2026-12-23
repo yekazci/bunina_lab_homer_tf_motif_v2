@@ -8,7 +8,7 @@ logs/
 .ipynb_checkpoints/
 *.bak_*
 
-.path_update_backup_20261223_131139
+.path_update_backup_20261223_131139/
 
 # NOTE: test_data/ is deliberately NOT ignored here. Unlike the ATAC repo, where
 # it holds symlinks to files outside the folder, these are six real BED/CSV files
