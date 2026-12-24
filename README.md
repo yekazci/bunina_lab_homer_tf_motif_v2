@@ -90,4 +90,4 @@ De novo motif discovery is off by default and enabled with `de_novo=true`.
 
 ## Credit
 
-Builds on HOMER (Heinz et al. 2010). Figures use R with ggplot2. Please cite HOMER.
+This is an inhouse script from Bunina Lab at MDC. Builds on HOMER (Heinz et al. 2010). Figures use R with ggplot2. Please cite HOMER.
